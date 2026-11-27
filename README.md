@@ -1,5 +1,7 @@
 # PhishAnalyser
 
+A mini project to test core cyber security principles around email phishing.
+
 Triage reported phishing emails from the command line. Give it one or more `.eml` files and it:
 
 - **parses the email**: sender, Reply-To, Return-Path, hops, decoded subject, text/HTML bodies and attachments (with SHA-256 hashes)
