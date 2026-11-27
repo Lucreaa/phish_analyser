@@ -1,0 +1,59 @@
+Return-Path: <bounce-77@mailer-xyz.top>
+Authentication-Results: mx.corp.example;
+ spf=fail (mx.corp.example: domain of bounce-77@mailer-xyz.top does not designate 203.0.113.9 as permitted sender) smtp.mailfrom=bounce-77@mailer-xyz.top;
+ dkim=none (message not signed);
+ dmarc=fail (p=REJECT sp=REJECT dis=QUARANTINE) header.from=paypal.com
+Received: from mailer-xyz.top (unknown [203.0.113.9])
+	by mx.corp.example with ESMTP id 4F2A1; Wed, 25 Nov 2026 08:14:02 +0000
+Authentication-Results: fake-relay.example; spf=pass smtp.mailfrom=paypal.com; dkim=pass header.d=paypal.com; dmarc=pass header.from=paypal.com
+Received: from localhost (localhost [127.0.0.1]) by mailer-xyz.top; Wed, 25 Nov 2026 08:14:00 +0000
+From: "PayPal Security" <service@paypal.com>
+Reply-To: PayPal Support <account-review@secure-verify-help.top>
+To: employee@corp.example
+Subject: =?utf-8?b?WW91ciBhY2NvdW50IGhhcyBiZWVuIGxpbWl0ZWQg4pqg77iP?=
+Date: Wed, 25 Nov 2026 08:13:58 +0000
+Message-ID: <20261125081358.991@mailer-xyz.top>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="mixed-1"
+
+--mixed-1
+Content-Type: multipart/alternative; boundary="alt-1"
+
+--alt-1
+Content-Type: text/plain; charset="utf-8"
+
+Dear customer,
+
+We noticed unusual activity. Verify your account within 24 hours:
+https://www.paypal.com/signin
+
+Or use our short link: https://bit.ly/3xYzAbc.
+
+PayPal Security Team
+
+--alt-1
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<html><body>
+<p>Dear customer,</p>
+<p>We noticed unusual activity. Verify your account within 24 hours:</p>
+<p><a href=3D"http://198.51.100.23/paypal/login.php?id=3D8812">https://www.paypal=
+.com/signin</a></p>
+<p>Or use our <a href=3D"https://bit.ly/3xYzAbc">short link</a>.</p>
+<p><a href=3D"https://xn--pypal-4ve.com/verify">Check your account status</a></p>
+<img src=3D"https://mailer-xyz.top/track.gif?u=3D77" width=3D"1" height=3D"1">
+<p>PayPal Security Team</p>
+</body></html>
+
+--alt-1--
+
+--mixed-1
+Content-Type: text/html; name="Invoice_8812.pdf.html"
+Content-Disposition: attachment; filename="Invoice_8812.pdf.html"
+Content-Transfer-Encoding: base64
+
+PGh0bWw+PGJvZHk+PGZvcm0gYWN0aW9uPSJodHRwOi8vMTk4LjUxLjEwMC4yMy9jb2xsZWN0Ij48
+L2Zvcm0+PC9ib2R5PjwvaHRtbD4=
+
+--mixed-1--

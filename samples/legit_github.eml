@@ -1,0 +1,28 @@
+Return-Path: <bounces+1234@em.github.com>
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@github.com header.s=pf2023 header.b=AbCdEf12;
+       spf=pass (google.com: domain of bounces+1234@em.github.com designates 192.0.2.10 as permitted sender) smtp.mailfrom="bounces+1234@em.github.com";
+       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=github.com
+Received-SPF: pass (google.com: domain of bounces+1234@em.github.com designates 192.0.2.10 as permitted sender) client-ip=192.0.2.10;
+Received: from out-10.smtp.github.com (out-10.smtp.github.com. [192.0.2.10])
+        by mx.google.com with ESMTPS id a1b2c3; Tue, 24 Nov 2026 17:02:11 -0800 (PST)
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=github.com; s=pf2023; t=1795000000;
+	bh=47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=; h=Date:From:To:Subject;
+	b=AbCdEf12
+From: GitHub <noreply@github.com>
+To: dev@corp.example
+Subject: [GitHub] A new SSH key was added to your account
+Date: Tue, 24 Nov 2026 17:02:10 -0800
+Message-ID: <abc123@github.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Hey there,
+
+A new public SSH key was added to your account. If you did this, no action is needed.
+
+If you did not, review your keys here:
+https://github.com/settings/keys
+
+Thanks,
+The GitHub Team

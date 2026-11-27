@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "phishanalyser"
+version = "0.1.0"
+description = "Analyse .eml files for phishing: SPF/DKIM/DMARC, links, attachments, VirusTotal lookups"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+phishanalyser = "phishanalyser.cli:main"
+phishanalyser-web = "phishanalyser.web:main"
+
+[tool.setuptools]
+packages = ["phishanalyser"]
+
+[tool.setuptools.package-data]
+phishanalyser = ["static/*.html"]

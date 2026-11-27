@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhishAnalyser</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #16181d; --muted: #5d6470; --line: #e3e6eb;
+    --accent: #2f6fdf; --accent-ink: #ffffff;
+    --good: #1f8a4c; --good-bg: #e6f4ec; --warn: #b26a00; --warn-bg: #fdf1dc;
+    --bad: #c62f2f; --bad-bg: #fbe7e7; --neutral-bg: #eef0f3;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111317; --panel: #1a1d23; --ink: #e8eaee; --muted: #9aa1ad; --line: #2b3039;
+      --accent: #5b8ff0; --accent-ink: #0d1117;
+      --good: #4cc282; --good-bg: #16301f; --warn: #f0b04f; --warn-bg: #352812;
+      --bad: #f06b6b; --bad-bg: #3a1a1a; --neutral-bg: #252a32;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  header { padding: 18px 24px; border-bottom: 1px solid var(--line); background: var(--panel);
+           display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 19px; }
+  header span { color: var(--muted); font-size: 14px; }
+  main { display: grid; grid-template-columns: minmax(320px, 5fr) 7fr; gap: 20px;
+         padding: 20px 24px; max-width: 1400px; margin: 0 auto; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 16px; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .input-panel { position: sticky; top: 16px; }
+  @media (max-width: 900px) { .input-panel { position: static; } }
+  h2 { font-size: 15px; margin: 0 0 10px; }
+  h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 22px 0 8px; }
+  textarea { width: 100%; min-height: 380px; resize: vertical; padding: 12px; border-radius: 8px;
+             border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+             font: 12.5px/1.45 var(--mono); }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 6px 0 12px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+  button, .filebtn { font: inherit; font-size: 14px; border-radius: 8px; padding: 9px 16px; cursor: pointer;
+                     border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  button:disabled { opacity: .55; cursor: wait; }
+  .filebtn input { display: none; }
+  label.check { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin-top: 14px; }
+  label.check small { display: block; color: var(--muted); }
+  .empty { color: var(--muted); text-align: center; padding: 60px 20px; }
+  .empty strong { display: block; color: var(--ink); font-size: 17px; margin-bottom: 6px; }
+
+  .verdict { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
+  .gauge { position: relative; width: 150px; height: 150px; flex: none; }
+  .gauge svg { width: 150px; height: 150px; transform: rotate(-90deg); }
+  .gauge .num { position: absolute; inset: 0; display: flex; flex-direction: column;
+                align-items: center; justify-content: center; }
+  .gauge .num b { font-size: 40px; line-height: 1; }
+  .gauge .num span { color: var(--muted); font-size: 13px; }
+  .pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 14px; }
+  .good { color: var(--good); background: var(--good-bg); }
+  .warn { color: var(--warn); background: var(--warn-bg); }
+  .bad  { color: var(--bad);  background: var(--bad-bg); }
+  .neutral { color: var(--muted); background: var(--neutral-bg); }
+  .verdict p { margin: 8px 0 0; color: var(--muted); max-width: 460px; }
+  .verdict .subject { color: var(--ink); font-weight: 600; margin-top: 10px; word-break: break-word; }
+
+  .notes div { padding: 10px 12px; border-radius: 8px; margin-top: 12px; font-size: 14px; }
+
+  .reason { display: grid; grid-template-columns: 44px 1fr; gap: 10px; padding: 8px 0;
+            border-top: 1px solid var(--line); align-items: start; }
+  .reason:first-of-type { border-top: 0; }
+  .pts { font: 700 13px var(--mono); text-align: center; border-radius: 6px; padding: 3px 0; }
+  .reason .cat { color: var(--muted); font-size: 12px; }
+  .bar { height: 4px; background: var(--neutral-bg); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--bad); }
+  .formula { font-size: 13px; color: var(--muted); background: var(--bg); border-radius: 8px;
+             padding: 10px 12px; margin-top: 12px; }
+  .formula code { font-family: var(--mono); color: var(--ink); }
+
+  .auth { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 560px) { .auth { grid-template-columns: 1fr; } }
+  .auth > div { border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .auth .name { font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .auth .what { color: var(--muted); font-size: 12.5px; margin: 4px 0 8px; }
+  .auth .detail { font-size: 13px; overflow-wrap: anywhere; }
+  .shown { font: 12.5px/1.4 "Segoe UI", system-ui, sans-serif; color: var(--muted); word-break: normal;
+           overflow-wrap: anywhere; margin-top: 4px; }
+  .warnline { font-size: 13px; color: var(--warn); margin-top: 8px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12.5px; padding: 6px 8px;
+       border-bottom: 1px solid var(--line); }
+  td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.url { font-family: var(--mono); font-size: 12.5px; word-break: break-all; }
+  .chip { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; margin: 2px 4px 2px 0; }
+  .muted { color: var(--muted); }
+  .tablewrap { overflow-x: auto; }
+  dl { display: grid; grid-template-columns: 110px 1fr; gap: 4px 12px; margin: 0; font-size: 13.5px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; word-break: break-word; }
+  .spinner { width: 18px; height: 18px; border: 2px solid var(--line); border-top-color: var(--accent);
+             border-radius: 50%; animation: spin .8s linear infinite; display: inline-block; vertical-align: -4px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>PhishAnalyser</h1>
+  <span>Paste a suspicious email and get a scam likelihood score with the reasons behind it.</span>
+</header>
+
+<main>
+  <section class="panel input-panel">
+    <h2>1. Paste the email</h2>
+    <div class="hint">
+      For full results paste the <b>original source</b> with headers, not just the text you see.
+      Gmail: ⋮ → <i>Show original</i>. Outlook: open the email → <i>File → Properties</i>
+      (headers) or <i>View message source</i>. You can also load a saved .eml file.
+    </div>
+    <textarea id="email" spellcheck="false" placeholder="Return-Path: <...>&#10;Authentication-Results: ...&#10;From: ...&#10;Subject: ...&#10;&#10;Dear customer, ..."></textarea>
+    <label class="check">
+      <input type="checkbox" id="vt">
+      <span>Check links and attachments on VirusTotal
+        <small id="vthint">Takes about 15 seconds per link on the free plan (up to 8 links).</small></span>
+    </label>
+    <div class="row">
+      <button class="primary" id="go">Analyse email</button>
+      <label class="filebtn">Load .eml file<input type="file" id="file" accept=".eml,message/rfc822,text/plain"></label>
+      <button id="clear">Clear</button>
+    </div>
+  </section>
+
+  <section class="panel" id="result">
+    <div class="empty">
+      <strong>No email analysed yet</strong>
+      Paste an email on the left and press <b>Analyse email</b>.<br>
+      You'll get a score out of 100 and every reason behind it.
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+// Everything from the email is attacker-controlled, so it is only ever inserted as text
+// (textContent / text nodes), never as HTML.
+
+const $ = (id) => document.getElementById(id);
+
+function el(tag, attrs, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") node.className = v;
+    else if (k === "style") node.style.cssText = v;
+    else node.setAttribute(k, v);
+  }
+  for (const child of children.flat()) {
+    if (child == null || child === false) continue;
+    node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+  return node;
+}
+
+const defang = (url) => url.replace(/^http/i, "hxxp").replace(/\./g, "[.]");
+
+const VERDICT = {
+  "likely phishing": { cls: "bad",  label: "Likely phishing", line: "Several strong warning signs. Treat this as a scam: don't click anything, report it." },
+  "suspicious":      { cls: "warn", label: "Suspicious",      line: "Some warning signs. Check with the sender through a channel you already trust before acting." },
+  "low risk":        { cls: "good", label: "Low risk",        line: "No strong warning signs found. Still be careful with unexpected requests for passwords or money." },
+};
+
+const CATEGORY = {
+  authentication: "Sender authentication", sender: "Sender details", links: "Links",
+  attachments: "Attachments", virustotal: "VirusTotal",
+};
+
+const AUTH_INFO = {
+  spf:   "Is the sending server allowed to send for this domain?",
+  dkim:  "Is the digital signature valid, proving the email wasn't changed?",
+  dmarc: "Does the domain owner's policy say this email is genuine?",
+};
+
+function resultBadge(result) {
+  const map = {
+    pass: ["good", "Pass"], fail: ["bad", "Fail"], permerror: ["bad", "Error"], softfail: ["warn", "Soft fail"],
+    neutral: ["neutral", "Neutral"], none: ["neutral", "Not used"], temperror: ["warn", "Temp error"],
+    missing: ["neutral", "No result"], policy: ["warn", "Policy"],
+  };
+  const [cls, label] = map[result] || ["neutral", result];
+  return el("span", { class: "pill " + cls, style: "font-size:12px;padding:2px 10px" }, label);
+}
+
+function gauge(value, cls) {
+  const ns = "http://www.w3.org/2000/svg";
+  const r = 64, c = 2 * Math.PI * r;
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 150 150");
+  const track = document.createElementNS(ns, "circle");
+  const arc = document.createElementNS(ns, "circle");
+  for (const circle of [track, arc]) {
+    circle.setAttribute("cx", "75"); circle.setAttribute("cy", "75"); circle.setAttribute("r", String(r));
+    circle.setAttribute("fill", "none"); circle.setAttribute("stroke-width", "12");
+  }
+  track.setAttribute("stroke", "var(--neutral-bg)");
+  arc.setAttribute("stroke", `var(--${cls})`);
+  arc.setAttribute("stroke-linecap", "round");
+  arc.setAttribute("stroke-dasharray", `${(c * value) / 100} ${c}`);
+  svg.append(track, arc);
+  return el("div", { class: "gauge", role: "img", "aria-label": `Scam likelihood ${value} out of 100` },
+    svg, el("div", { class: "num" }, el("b", {}, value), el("span", {}, "out of 100")));
+}
+
+function render(data) {
+  const v = VERDICT[data.verdict] || VERDICT["low risk"];
+  const out = [];
+
+  // Verdict
+  out.push(el("div", { class: "verdict" },
+    gauge(data.likelihood, v.cls),
+    el("div", {},
+      el("div", { class: "muted", style: "font-size:13px" }, "Scam likelihood"),
+      el("span", { class: "pill " + v.cls }, v.label),
+      el("p", {}, v.line),
+      data.email.subject ? el("div", { class: "subject" }, "“" + data.email.subject + "”") : null,
+      el("p", { style: "margin-top:4px" },
+        data.reasons.length
+          ? `${data.score} points from ${data.reasons.length} warning sign${data.reasons.length === 1 ? "" : "s"}.`
+          : "0 points: no warning signs.")
+    )));
+
+  if (data.notes.length) {
+    out.push(el("div", { class: "notes" }, data.notes.map((n) => el("div", { class: "warn" }, n))));
+  }
+
+  // Reasons
+  out.push(el("h3", {}, "Why this score"));
+  if (data.reasons.length) {
+    const max = Math.max(...data.reasons.map((r) => r.points));
+    for (const r of data.reasons) {
+      out.push(el("div", { class: "reason" },
+        el("div", { class: "pts " + (r.points >= 3 ? "bad" : r.points >= 2 ? "warn" : "neutral") }, "+" + r.points),
+        el("div", {},
+          el("div", {}, r.text),
+          el("div", { class: "cat" }, CATEGORY[r.category] || r.category),
+          el("div", { class: "bar" }, el("i", { style: `width:${(r.points / max) * 100}%` })))));
+    }
+  } else {
+    out.push(el("div", { class: "muted" }, "Nothing suspicious was found in the sender checks, links or attachments."));
+  }
+  const s = data.scoring;
+  out.push(el("div", { class: "formula" },
+    "How the number is worked out: each warning sign adds points (bigger signs add more). ",
+    `This email has ${data.score} points. The score is `,
+    el("code", {}, `100 × (1 − e^(−points ÷ ${s.likelihood_scale}))`),
+    `, so ${s.suspicious_at} points = suspicious (44/100) and ${s.phishing_at} points = likely phishing (68/100). `,
+    "It's a rule-based confidence, not a guarantee."));
+
+  // Authentication
+  const a = data.auth;
+  out.push(el("h3", {}, "Is the sender who they claim to be?" + (a.authserv_id ? ` (checked by ${a.authserv_id})` : "")));
+  out.push(el("div", { class: "auth" }, ["spf", "dkim", "dmarc"].map((key) => {
+    const check = a[key];
+    return el("div", {},
+      el("div", { class: "name" }, key.toUpperCase(), resultBadge(check.result)),
+      el("div", { class: "what" }, AUTH_INFO[key]),
+      el("div", { class: "detail" },
+        check.domain ? "Domain: " + check.domain : el("span", { class: "muted" }, "No domain recorded"),
+        check.aligned === true ? el("div", { style: "color:var(--good)" }, "Matches the From address") : null,
+        check.aligned === false ? el("div", { style: "color:var(--bad)" }, "Does NOT match the From address") : null));
+  })));
+  for (const w of a.warnings) out.push(el("div", { class: "warnline" }, "⚠ " + w));
+
+  // Links
+  out.push(el("h3", {}, `Links (${data.links.length})`));
+  if (data.links.length) {
+    const rows = data.links.map((link) => {
+      const vt = data.vt_urls[link.url];
+      let vtCell = el("span", { class: "muted" }, "not checked");
+      if (vt) {
+        if (vt.error) vtCell = el("span", { class: "muted" }, "error: " + vt.error);
+        else if (!vt.found) vtCell = el("span", { class: "muted" }, "never scanned");
+        else vtCell = el("span", { class: "chip " + (vt.malicious >= 3 ? "bad" : vt.malicious ? "warn" : "good") },
+          `${vt.malicious}/${vt.engines} malicious`);
+      }
+      return el("tr", {},
+        el("td", { class: "url" }, defang(link.url),
+          link.display_text ? el("div", { class: "shown" }, "shown as: " + link.display_text.slice(0, 90)) : null),
+        el("td", {}, link.indicators.length
+          ? link.indicators.filter((i) => i.code !== "plain_http").map((i) => el("span", { class: "chip warn" }, i.detail))
+          : null,
+          link.indicators.every((i) => i.code === "plain_http") ? el("span", { class: "muted" }, "none") : null),
+        el("td", {}, vtCell));
+    });
+    out.push(el("div", { class: "tablewrap" }, el("table", {},
+      el("thead", {}, el("tr", {}, el("th", {}, "Link (made safe to view)"), el("th", {}, "Warning signs"), el("th", {}, "VirusTotal"))),
+      el("tbody", {}, rows))));
+    if (data.vt_skipped_urls) out.push(el("div", { class: "hint" }, `${data.vt_skipped_urls} lower-risk link(s) not sent to VirusTotal.`));
+  } else {
+    out.push(el("div", { class: "muted" }, "No web links found."));
+  }
+
+  // Attachments
+  out.push(el("h3", {}, `Attachments (${data.attachments.length})`));
+  if (data.attachments.length) {
+    out.push(el("div", { class: "tablewrap" }, el("table", {},
+      el("thead", {}, el("tr", {}, el("th", {}, "File"), el("th", {}, "Type / size"), el("th", {}, "VirusTotal"))),
+      el("tbody", {}, data.attachments.map((f) => {
+        const vt = data.vt_files[f.sha256];
+        return el("tr", {},
+          el("td", {}, f.filename || "(unnamed)", el("div", { class: "muted url", style: "font-size:11px" }, f.sha256)),
+          el("td", {}, `${f.content_type}, ${f.size.toLocaleString()} bytes`),
+          el("td", {}, !vt ? el("span", { class: "muted" }, "not checked")
+            : vt.error ? el("span", { class: "muted" }, "error")
+            : !vt.found ? el("span", { class: "muted" }, "unknown file")
+            : el("span", { class: "chip " + (vt.malicious ? "bad" : "good") }, `${vt.malicious}/${vt.engines} malicious`)));
+      })))));
+  } else {
+    out.push(el("div", { class: "muted" }, "No attachments."));
+  }
+
+  // Details
+  const e = data.email;
+  out.push(el("h3", {}, "Email details"));
+  out.push(el("dl", {},
+    el("dt", {}, "From"), el("dd", {}, e.from_header || "—"),
+    el("dt", {}, "Reply-To"), el("dd", {}, e.reply_to || "—"),
+    el("dt", {}, "Return-Path"), el("dd", {}, e.return_path || "—"),
+    el("dt", {}, "Date"), el("dd", {}, e.date || "—"),
+    el("dt", {}, "Servers passed"), el("dd", {}, String(e.received.length)),
+    el("dt", {}, "VirusTotal"), el("dd", {}, data.vt_status)));
+
+  $("result").replaceChildren(...out);
+}
+
+function showMessage(title, text, spinning) {
+  $("result").replaceChildren(el("div", { class: "empty" },
+    el("strong", {}, spinning ? el("span", { class: "spinner" }) : null, spinning ? " " : null, title), text));
+}
+
+async function analyse() {
+  const email = $("email").value;
+  if (!email.trim()) { showMessage("Nothing to analyse", "Paste an email or load an .eml file first."); return; }
+  const useVt = $("vt").checked;
+  $("go").disabled = true;
+  showMessage("Analysing…", useVt ? "Checking VirusTotal too. On the free plan this takes about 15 seconds per link." : "", true);
+  try {
+    const res = await fetch("/api/analyse", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, virustotal: useVt }),
+    });
+    const data = await res.json();
+    if (!res.ok) showMessage("Couldn't analyse that", data.error || "Unknown error");
+    else render(data);
+  } catch (err) {
+    showMessage("Can't reach the analyser", "Is `python -m phishanalyser.web` still running?");
+  } finally {
+    $("go").disabled = false;
+  }
+}
+
+$("go").addEventListener("click", analyse);
+$("email").addEventListener("keydown", (ev) => { if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) analyse(); });
+$("clear").addEventListener("click", () => {
+  $("email").value = "";
+  showMessage("No email analysed yet", "Paste an email on the left and press Analyse email.");
+});
+$("file").addEventListener("change", async (ev) => {
+  const file = ev.target.files[0];
+  if (file) { $("email").value = await file.text(); ev.target.value = ""; analyse(); }
+});
+
+fetch("/api/status").then((r) => r.json()).then((s) => {
+  if (s.vt_key) { $("vt").checked = true; }
+  else { $("vt").disabled = true; $("vthint").textContent = "No VirusTotal key set on this computer, so this is turned off."; }
+}).catch(() => {});
+</script>
+</body>
+</html>
